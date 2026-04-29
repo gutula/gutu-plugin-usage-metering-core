@@ -1,15 +1,40 @@
-/** usage-metering-core REST API — placeholder.
- *
- *  TODO: implement routes for the actions listed in
- *  docs/internet-products/01-todo.md §1.x for this plugin. */
-
-import { Hono, requireAuth } from "@gutu-host";
+/** usage-metering-core REST API. */
+import { Hono, requireAuth, currentUser, getTenantContext } from "@gutu-host";
+import {
+  metersRegister, eventsRecord, quotasCheck, quotasReserve,
+  quotasUpsert, snapshotGenerate,
+} from "../actions";
 
 export const usageMeteringCoreRoutes = new Hono();
 usageMeteringCoreRoutes.use("*", requireAuth);
 
-usageMeteringCoreRoutes.get("/", (c) => c.json({
-  plugin: "usage-metering-core",
-  status: "scaffold",
-  resources: ["usage.meters","usage.events","usage.aggregates","usage.quotas","usage.overage-rules","usage.billing-snapshots"],
-}));
+const tid = (): string => getTenantContext()?.tenantId ?? "default";
+const err = (e: unknown) => ({
+  status: /not found/i.test(String(e)) ? 404 : 400,
+  body: { error: e instanceof Error ? e.message : String(e), code: "usage/error" },
+});
+
+usageMeteringCoreRoutes.post("/meters", async (c) => {
+  try { return c.json(metersRegister({ tenantId: tid(), actor: currentUser(c).email, ...await c.req.json() }), 201); }
+  catch (e) { const r = err(e); return c.json(r.body, r.status as 400 | 404); }
+});
+usageMeteringCoreRoutes.post("/events", async (c) => {
+  try { return c.json(eventsRecord({ tenantId: tid(), actor: currentUser(c).email, ...await c.req.json() }), 201); }
+  catch (e) { const r = err(e); return c.json(r.body, r.status as 400 | 404); }
+});
+usageMeteringCoreRoutes.post("/quotas", async (c) => {
+  try { return c.json(quotasUpsert({ tenantId: tid(), actor: currentUser(c).email, ...await c.req.json() })); }
+  catch (e) { const r = err(e); return c.json(r.body, r.status as 400 | 404); }
+});
+usageMeteringCoreRoutes.post("/quotas/check", async (c) => {
+  try { return c.json(quotasCheck({ tenantId: tid(), ...await c.req.json() })); }
+  catch (e) { const r = err(e); return c.json(r.body, r.status as 400 | 404); }
+});
+usageMeteringCoreRoutes.post("/quotas/reserve", async (c) => {
+  try { return c.json(quotasReserve({ tenantId: tid(), actor: currentUser(c).email, ...await c.req.json() })); }
+  catch (e) { const r = err(e); return c.json(r.body, r.status as 400 | 404); }
+});
+usageMeteringCoreRoutes.post("/snapshots", async (c) => {
+  try { return c.json(snapshotGenerate({ tenantId: tid(), actor: currentUser(c).email, ...await c.req.json() }), 201); }
+  catch (e) { const r = err(e); return c.json(r.body, r.status as 400 | 404); }
+});

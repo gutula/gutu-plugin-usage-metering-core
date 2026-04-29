@@ -1,0 +1,19 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@gutu-host": [
+        "../../../../../admin-panel/backend/src/host/index.ts"
+      ],
+      "@gutu-host/*": [
+        "../../../../../admin-panel/backend/src/host/*"
+      ]
+    }
+  },
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx"
+  ]
+}

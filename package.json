@@ -1,0 +1,9 @@
+{
+  "name": "@gutu-plugin/usage-metering-core",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./framework/builtin-plugins/usage-metering-core/src/host-plugin/index.ts"
+  }
+}
